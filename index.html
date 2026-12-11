@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>YaVoy Local - Mandados</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen pb-24">
+
+  <!-- Barra superior -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center font-black text-slate-950 text-lg">Y</div>
+      <div>
+        <h1 class="font-bold text-base leading-tight">YaVoy Local</h1>
+        <p class="text-[11px] text-emerald-400">Mandados P2P y Tiendas</p>
+      </div>
+    </div>
+    <div class="bg-emerald-500/15 border border-emerald-500/40 rounded-xl px-3 py-1.5 text-right">
+      <p class="text-[10px] text-emerald-300 uppercase tracking-wider">Tu Ganancia ($1/orden)</p>
+      <p id="platformEarnings" class="font-extrabold text-emerald-400 text-sm">$12.00 USD</p>
+    </div>
+  </header>
+
+  <!-- Selector de modo -->
+  <nav class="grid grid-cols-4 gap-1 bg-slate-900 p-1.5 mx-3 mt-3 rounded-2xl border border-slate-800 text-xs font-semibold">
+    <button onclick="switchTab('cliente')" id="tab-cliente" class="py-2 rounded-xl bg-emerald-500 text-slate-950 transition">Cliente</button>
+    <button onclick="switchTab('repartidor')" id="tab-repartidor" class="py-2 rounded-xl text-slate-400 hover:text-white transition">Repartidor</button>
+    <button onclick="switchTab('tienda')" id="tab-tienda" class="py-2 rounded-xl text-slate-400 hover:text-white transition">Tienda 0%</button>
+    <button onclick="switchTab('negocio')" id="tab-negocio" class="py-2 rounded-xl text-slate-400 hover:text-white transition">Ganancias</button>
+  </nav>
+
+  <!-- VISTA 1: CLIENTE -->
+  <main id="view-cliente" class="p-4 space-y-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex gap-2">
+        <button onclick="setOrderType('p2p')" id="btn-p2p" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-xs font-bold">📦 Mandado Personal</button>
+        <button onclick="setOrderType('store')" id="btn-store" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">🏪 Tienda Local</button>
+      </div>
+
+      <div id="p2p-fields" class="space-y-2.5">
+        <label class="block text-xs text-slate-400">¿Qué mandado necesitas?</label>
+        <input id="taskDesc" type="text" value="Recoger llaves olvidadas y traerlas a mi casa" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Punto A (Recoger)</label>
+            <input id="pickupAddr" type="text" value="Casa de mi primo (Oak St)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Punto B (Entregar)</label>
+            <input id="dropoffAddr" type="text" value="Mi domicilio (Main Ave)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+          </div>
+        </div>
+      </div>
+
+      <div id="store-fields" class="hidden space-y-2.5">
+        <label class="block text-xs text-slate-400">Tienda Local (0% comisión para la tienda)</label>
+        <select id="storeName" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm">
+          <option value="Taquería El Paisa ($18.00)">Taquería El Paisa — Orden de tacos ($18.00)</option>
+          <option value="Abarrotes La Mexicana ($22.00)">Abarrotes La Mexicana — Despensa rápida ($22.00)</option>
+          <option value="Ferretería Local ($15.00)">Ferretería Local — Material urgente ($15.00)</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Pago al Repartidor ($)</label>
+          <input id="driverFee" type="number" value="6" min="3" oninput="updateSummary()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Propina Repartidor ($)</label>
+          <input id="driverTip" type="number" value="2" min="0" oninput="updateSummary()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-amber-400" />
+        </div>
+      </div>
+
+      <!-- Desglose Transparente -->
+      <div class="bg-slate-950 rounded-xl p-3 border border-slate-800 space-y-1.5 text-xs">
+        <div class="flex justify-between text-slate-300">
+          <span>Repartidor (100% envío + propina):</span>
+          <span id="sumDriver" class="font-bold text-white">$8.00 USD</span>
+        </div>
+        <div class="flex justify-between text-emerald-400">
+          <span>Tarifa de servicio App (para ti):</span>
+          <span class="font-bold">$1.00 USD</span>
+        </div>
+        <div class="border-t border-slate-800 pt-1.5 flex justify-between text-sm font-extrabold">
+          <span>Total pago del cliente:</span>
+          <span id="sumTotal" class="text-emerald-400">$9.00 USD</span>
+        </div>
+      </div>
+
+      <button onclick="createOrder()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20">
+        Publicar Mandado Ahora
+      </button>
+    </div>
+    <p id="orderToast" class="hidden text-center text-xs bg-emerald-500/20 border border-emerald-500 text-emerald-300 py-2.5 px-3 rounded-xl">
+      ¡Mandado enviado! Cambia a la pestaña "Repartidor" para aceptarlo.
+    </p>
+  </main>
+
+  <!-- VISTA 2: REPARTIDOR -->
+  <section id="view-repartidor" class="hidden p-4 space-y-3">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+      <div>
+        <p class="text-xs text-slate-400">Ganancia acumulada del repartidor</p>
+        <p id="driverWallet" class="text-xl font-black text-white">$24.00 USD</p>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold">100% Envío + Propina</span>
+    </div>
+
+    <div id="ordersList" class="space-y-3"></div>
+  </section>
+
+  <!-- VISTA 3: TIENDA 0% -->
+  <section id="view-tienda" class="hidden p-4 space-y-4">
+    <div class="bg-gradient-to-br from-emerald-950 to-slate-900 border border-emerald-700/40 rounded-2xl p-4 space-y-2">
+      <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-black">0% COMISIÓN PARA TIENDAS</span>
+      <h2 class="text-lg font-extrabold">Recibe el 100% de tus ventas</h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        A diferencia de Uber Eats o DoorDash que te quitan hasta el 30%, en <b>YaVoy Local</b> no pagas comisiones ni mensualidades. El cliente paga el envío y $1.00 de uso de app.
+      </p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+      <div class="flex justify-between items-center">
+        <span class="text-xs font-bold text-emerald-400">ORDEN EN TIENDA #104</span>
+        <span class="text-xs bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-md">Preparando</span>
+      </div>
+      <p class="text-sm font-bold">4x Tacos de Asada + 2 Aguas Frescas</p>
+      <div class="text-xs text-slate-400 space-y-1 pt-1">
+        <p>Valor de productos: <b class="text-white">$18.00 USD</b></p>
+        <p>Comisión descontada: <b class="text-emerald-400">$0.00 USD</b></p>
+        <p>Neto para la tienda: <b class="text-emerald-400 text-sm">$18.00 USD (100%)</b></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA 4: SIMULADOR DE TUS GANANCIAS -->
+  <section id="view-negocio" class="hidden p-4 space-y-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+      <h2 class="font-bold text-base">Tu Ingreso ($1.00 USD por mandado)</h2>
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-slate-400">Mandados diarios en tu ciudad:</span>
+          <span id="simCount" class="font-extrabold text-emerald-400">60 mandados/día</span>
+        </div>
+        <input type="range" min="10" max="500" step="10" value="60" oninput="updateSim(this.value)" class="w-full accent-emerald-500" />
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <p class="text-[10px] text-slate-400">Al Día</p>
+          <p id="simDay" class="font-black text-emerald-400 text-base">$60</p>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <p class="text-[10px] text-slate-400">Al Mes</p>
+          <p id="simMonth" class="font-black text-emerald-400 text-base">$1,800</p>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <p class="text-[10px] text-slate-400">Al Año</p>
+          <p id="simYear" class="font-black text-emerald-400 text-base">$21,900</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let orderType = 'p2p';
+    let platformTotal = 12;
+    let driverWallet = 24;
+    let orders = [
+      { id: 101, title: '📦 Mandado P2P: Llevar cargador y llaves', route: 'Pine St → 4th Ave', pay: 7, status: 'disponible' }
+    ];
+
+    function switchTab(tab) {
+      ['cliente', 'repartidor', 'tienda', 'negocio'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.classList.remove('bg-emerald-500', 'text-slate-950');
+        btn.classList.add('text-slate-400');
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      const active = document.getElementById('tab-' + tab);
+      active.classList.add('bg-emerald-500', 'text-slate-950');
+      active.classList.remove('text-slate-400');
+      if (tab === 'repartidor') renderOrders();
+    }
+
+    function setOrderType(type) {
+      orderType = type;
+      document.getElementById('p2p-fields').classList.toggle('hidden', type !== 'p2p');
+      document.getElementById('store-fields').classList.toggle('hidden', type !== 'store');
+      document.getElementById('btn-p2p').className = type === 'p2p'
+        ? 'flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-xs font-bold'
+        : 'flex-1 py-2 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold';
+      document.getElementById('btn-store').className = type === 'store'
+        ? 'flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-xs font-bold'
+        : 'flex-1 py-2 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold';
+    }
+
+    function updateSummary() {
+      const fee = parseFloat(document.getElementById('driverFee').value) || 0;
+      const tip = parseFloat(document.getElementById('driverTip').value) || 0;
+      const driver = fee + tip;
+      document.getElementById('sumDriver').textContent = '$' + driver.toFixed(2) + ' USD';
+      document.getElementById('sumTotal').textContent = '$' + (driver + 1).toFixed(2) + ' USD';
+    }
+
+    function createOrder() {
+      const fee = parseFloat(document.getElementById('driverFee').value) || 0;
+      const tip = parseFloat(document.getElementById('driverTip').value) || 0;
+      const title = orderType === 'p2p'
+        ? '📦 ' + document.getElementById('taskDesc').value
+        : '🏪 ' + document.getElementById('storeName').value;
+      const route = orderType === 'p2p'
+        ? document.getElementById('pickupAddr').value + ' → ' + document.getElementById('dropoffAddr').value
+        : 'Tienda Local → Domicilio Cliente';
+
+      orders.unshift({ id: Math.floor(Math.random() * 900 + 100), title, route, pay: fee + tip, status: 'disponible' });
+      const toast = document.getElementById('orderToast');
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function renderOrders() {
+      const container = document.getElementById('ordersList');
+      container.innerHTML = orders.map(o => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+          <div class="flex justify-between items-start gap-2">
+            <p class="text-sm font-bold">${o.title}</p>
+            <span class="text-emerald-400 font-black text-sm whitespace-nowrap">+$${o.pay.toFixed(2)}</span>
+          </div>
+          <p class="text-xs text-slate-400">${o.route}</p>
+          ${o.status === 'disponible'
+            ? `<button onclick="completeOrder(${o.id})" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Aceptar y Completar Entrega</button>`
+            : `<p class="text-xs text-emerald-400 font-semibold">✓ Entregado — Ganaste $${o.pay.toFixed(2)} (+$1.00 App)</p>`
+          }
+        </div>
+      `).join('');
+    }
+
+    function completeOrder(id) {
+      const order = orders.find(o => o.id === id);
+      if (!order || order.status !== 'disponible') return;
+      order.status = 'entregado';
+      driverWallet += order.pay;
+      platformTotal += 1;
+      document.getElementById('driverWallet').textContent = '$' + driverWallet.toFixed(2) + ' USD';
+      document.getElementById('platformEarnings').textContent = '$' + platformTotal.toFixed(2) + ' USD';
+      renderOrders();
+    }
+
+    function updateSim(val) {
+      document.getElementById('simCount').textContent = val + ' mandados/día';
+      document.getElementById('simDay').textContent = '$' + val;
+      document.getElementById('simMonth').textContent = '$' + (val * 30).toLocaleString();
+      document.getElementById('simYear').textContent = '$' + (val * 365).toLocaleString();
+    }
+  </script>
+</body>
+</html>
